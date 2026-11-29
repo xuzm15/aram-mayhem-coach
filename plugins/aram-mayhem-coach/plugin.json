@@ -1,0 +1,51 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aram-mayhem-coach",
+  "version": "0.2.0",
+  "description": "Review a League of Legends ARAM Mayhem match using an anonymized match export or an existing local archive.",
+  "author": {
+    "name": "ARAM Mayhem Coach contributors"
+  },
+  "homepage": "https://github.com/xuzm15/aram-mayhem-coach",
+  "repository": "https://github.com/xuzm15/aram-mayhem-coach",
+  "keywords": [
+    "league-of-legends",
+    "aram",
+    "augments",
+    "post-game"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "ARAM Mayhem Coach",
+        "shortDescription": "Review your Mayhem match",
+        "longDescription": "Compare damage, deaths, items and augments against earlier games on the same champion. Use an anonymized JSON export in chat, or read an existing archive on your Mac.",
+        "developerName": "ARAM Mayhem Coach contributors",
+        "category": "Productivity",
+        "capabilities": [
+          "Review a match",
+          "Compare champion history"
+        ],
+        "websiteURL": "https://github.com/xuzm15/aram-mayhem-coach",
+        "defaultPrompt": [
+          "Review my latest ARAM Mayhem game from this export.",
+          "用这份脱敏战绩复盘我最近一场海克斯大乱斗。"
+        ],
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg"
+      },
+      "publication": {
+        "translations": {
+          "zh-CN": {
+            "subtitle": "复盘你的海克斯大乱斗",
+            "description": "读取脱敏战绩或 Mac 上已有的本地档案，把本局出装、海克斯、伤害与生存表现和自己过去的同英雄对局比较。"
+          },
+          "zh-TW": {
+            "subtitle": "回顧你的隨機單中大混戰",
+            "description": "讀取已去除身分資訊的戰績或 Mac 上既有的本機資料，將本場裝備、增幅裝置、傷害與生存表現和過去操作同一英雄的對戰比較。"
+          }
+        }
+      }
+    }
+  }
+}

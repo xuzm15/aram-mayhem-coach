@@ -1,0 +1,13 @@
+#!/bin/sh
+# A checkout and an installed copy use the same standard-library entry point.
+set -eu
+root=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+for interpreter in "$(command -v python3 || true)" /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+    case "$interpreter" in /*) ;; *) continue ;; esac
+    [ -x "$interpreter" ] || continue
+    if "$interpreter" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1; then
+        exec "$interpreter" -I -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from aram_mayhem_coach.__main__ import main; sys.exit(main())' "$root/src" "$@"
+    fi
+done
+echo 'Please install Python 3.9 or later. / 请安装 Python 3.9 或更高版本。' >&2
+exit 1

@@ -1,59 +1,41 @@
 # ARAM Mayhem Coach
 
-一个在 Mac 上运行的《英雄联盟》海克斯大乱斗赛后复盘工具。打完一局，它会从本机 League 客户端读取结算，保存一份离线报告，帮你回答两个问题：这套装备和海克斯在这场阵容里能否发挥？和自己以前玩这个英雄相比，哪里值得下一局再试？
+**English** · [简体中文](README.zh-CN.md)
 
-## 先看一份复盘
+Review a League of Legends ARAM Mayhem match against your own earlier games on the same champion. See how often you joined kills, how much champion damage you dealt per minute, who you were facing, and which items and augments might be worth changing next time.
 
-下载仓库后，在项目目录运行下面的命令，可以用一场虚构的布隆对局体验报告。这个演示只需要 Python，无需打开游戏。
+## Choose an edition
+
+| Edition | Use it when you want to… | Download |
+| --- | --- | --- |
+| **Standalone Mac project** | Save matches automatically and open a private HTML review after each game. Run it directly with Python 3.9+. | [Mac ZIP](https://github.com/xuzm15/aram-mayhem-coach/releases/latest/download/aram-mayhem-coach-macos.zip) |
+| **Agent Skill** | Ask ChatGPT, Codex, or Claude Code a coaching question about a match. Supply a sanitized JSON export or select the local archive on your Mac. | [Skill ZIP](https://github.com/xuzm15/aram-mayhem-coach/releases/latest/download/aram-mayhem-coach-skill.zip) |
+| **Plugin** | Install the coaching skill from this repository’s marketplace, distribute it to a team, or prepare a directory submission. Includes OpenAI and Claude Code manifests. | [Plugin ZIP](https://github.com/xuzm15/aram-mayhem-coach/releases/latest/download/aram-mayhem-coach-plugin.zip) |
+
+The Mac edition collects the games. The Skill and Plugin review the data you choose. You can use either integration on its own if you already have a compatible export.
+
+## Try a match
+
+From a checkout or the extracted Mac ZIP, run:
 
 ```sh
-python3 examples/demo.py demo.html
+./coach demo demo.html --language en
 open demo.html
 ```
 
-报告列出双方阵容、你的终局装备、海克斯、KDA、每分钟英雄伤害、队内伤害占比、参团率和每十分钟死亡。它优先取**早于本局、同队列、同英雄、同补丁**的个人比赛作为对照，显示历史中位数和样本量。历史很少时，照样可以查看本局事实。提前投降和不足五分钟的短局单独标记。
+The demo uses a fictional Braum match and runs offline. To start collecting real games, sign in to the League client on your Mac and run `./coach install --language en`. Use `./coach open` for the latest review and `./coach stop` to stop background collection. Use `--language zh` for Chinese reports. Champion, item and augment names in real matches follow the game client’s catalog language.
 
-## 在 Mac 上使用
+## Repository guide
 
-需要 macOS、可运行的 Python 3.9 或更高版本，以及装在同一台 Mac 上的 League 客户端。程序只用 Python 标准库，不需要 Riot API Key 或模型 API Key。
-
-1. 从 GitHub 的 **Code → Download ZIP** 下载并解压，或克隆仓库。
-2. 在 League 客户端登录你想复盘的账号，进入大厅。双击 **安装.command**。首次成功连接时，工具会绑定当时登录的账号。
-3. 正常游玩海克斯大乱斗。登录 macOS 期间，后台任务每 60 秒检查一次。结算可读后，它会保存报告，并通过 macOS 发送提示。客户端关闭或电脑休眠期间，能否补录取决于重新连接时可见的战绩和本机保留的游戏日志。
-4. 双击 **打开最新复盘.command** 查看结果，页面里的 **全部逐局复盘** 可以翻到以前的比赛。双击 **停用.command** 可关闭后台检查，已保存的报告仍可阅读。
-
-也可以在仓库目录用终端安装：
-
-```sh
-./安装.command
-```
-
-## 档案与数据来源
-
-| 内容 | 位置或处理方式 |
+| Path | Contents |
 | --- | --- |
-| 比赛档案 | `~/Library/Application Support/aram-mayhem-coach/data/matches.sqlite3` |
-| 离线页面 | 同目录下的 `最新复盘.html`、`历史复盘.html` 和 `逐局复盘/` |
-| 后台任务 | 用户级 LaunchAgent，标识为 `local.aram-mayhem-coach.watch` |
-| 客户端访问 | 仅向本机 `127.0.0.1` 的 LCU 发送 HTTPS GET。当前会话凭证在内存中使用。 |
-| 账号与其他玩家 | 用本机加盐的指纹核对绑定账号。报告使用英雄名和局内位置编号。 |
+| `src/aram_mayhem_coach/` | Python package for local collection, reports and macOS service management |
+| `macos/` | Double-click launchers in English and Chinese |
+| `plugins/aram-mayhem-coach/` | Distributable plugin, host manifests and the canonical portable Skill in `skills/` |
+| `.agents/plugins/`, `.claude-plugin/` | Repository marketplace catalogs |
+| `docs/` | Installation, usage and release guides in both languages |
+| `scripts/`, `tests/` | Reproducible release builder and regression tests |
 
-数据采集和规则分析都在本机完成。工具会用游戏日志中的对局编号补查详情，并核对当前账号是否参赛。SQLite 中会临时保留待重试的对局编号。相同对局重复出现时只归档一次。公开示例使用虚构数据。
+[Installation and examples](docs/guide.md) · [Build and publish](docs/releases.md) · [GitHub Releases](https://github.com/xuzm15/aram-mayhem-coach/releases)
 
-## 怎样解读建议
-
-- **装备和海克斯。** 工具优先读取该补丁的客户端物品与强化目录，并结合敌方出装、自己的伤害类型和承伤给出建议。部分英雄另有注明适用补丁的组合规则。名称缺失时保留编号。
-- **出装顺序。** 终局装备格只表示结算时持有的物品。客户端若未返回购买事件，报告无法还原先买了哪件。
-- **对局范围。** 不同客户端版本能返回的历史深度和字段可能不同。工具从可核实的比赛开始积累个人档案。结算数据不能直接测量走位、技能命中率或单个强化多打了多少伤害。
-
-## 手动导出与测试
-
-客户端已登录时，可把可访问的近期对局导出成脱敏 JSON。用 `--help` 查看日期范围和本机日志选项。
-
-```sh
-python3 collect_mayhem.py --help
-python3 collect_mayhem.py --game-logs -o mayhem_export.json
-python3 -m unittest discover -s tests -v
-```
-
-这是玩家开发的第三方工具，与 Riot Games 无隶属关系。
+An independent player project, unaffiliated with Riot Games.

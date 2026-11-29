@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Export anonymous ARAM Mayhem history from the local League client (Python 3.9+).
-Open League, log in, then run: python3 collect_mayhem.py
+Open League, log in, then run ./coach collect.
 Only GETs to HTTPS 127.0.0.1. Passwords, player identifiers and game IDs stay in memory.
 """
+from .language import cli_language, set_language, t
+
 import argparse
 import base64
 import collections
@@ -102,11 +104,11 @@ class Client:
             self.context.check_hostname = False
             self.context.verify_mode = ssl.CERT_NONE
             return
-        raise ReadError("未找到有效的 League 客户端连接文件。请打开 LoL 并登录，或使用 --lockfile 指定文件路径。")
+        raise ReadError(t('No active League lockfile found. Open League and sign in, or pass its path with --lockfile.'))
 
     def get(self, path):
         if not path.startswith("/") or path.startswith("//"):
-            raise ValueError("无效的本机路径")
+            raise ValueError(t('Invalid local route'))
         for attempt in range(2):
             conn = http.client.HTTPSConnection("127.0.0.1", self.port, timeout=9, context=self.context)
             try:
@@ -409,9 +411,9 @@ def read_extra_ids(path):
     try:
         rows = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        raise ReadError("无法读取 --ids-file。请提供只含对局编号的 JSON 数组。") from None
+        raise ReadError(t('Could not read --ids-file. Provide a JSON array of game IDs.')) from None
     if not isinstance(rows, list) or any(number(v) is None or number(v) <= 0 for v in rows):
-        raise ReadError("--ids-file 仅接受正整数对局编号的 JSON 数组。")
+        raise ReadError(t('--ids-file accepts only a JSON array of positive game IDs.'))
     return {number(v) for v in rows}
 
 
@@ -457,9 +459,9 @@ def read_game_logs(root, start, end):
 def collect(client, args):
     me, status = try_get(client, "/lol-summoner/v1/current-summoner")
     if status != "ok" or not current_account_ready(me):
-        raise ReadError("无法读取登录账号（" + status + "）。请确认已进入 LoL 客户端主界面。")
+        raise ReadError(t('Could not read the signed-in account (') + status + t('). Open the League client and wait until it reaches the home screen.'))
     if args.expected_name is not None and not verified_name(me, args.expected_name):
-        raise ReadError("登录账号与预期名称无法核对。请在客户端检查 Riot ID 后重试。")
+        raise ReadError(t('The signed-in account does not match the expected game name. Check your Riot ID in the client.'))
     build, build_status = try_get(client, "/lol-patch/v1/game-version")
     qraw, queue_status = try_get(client, "/lol-game-queues/v1/queues")
     if not queue_table(qraw):
@@ -475,15 +477,15 @@ def collect(client, args):
     list_count = len(games)
     additional = extra_ids - games.keys()
     if not extra_ids and all(a["pages"][0]["rows"] is None for a in attempts):
-        raise ReadError("客户端没有返回可识别的战绩列表（" +
-                        " / ".join(a["pages"][0]["status"] for a in attempts) + "）。")
+        raise ReadError(t('No supported match list returned (') +
+                        " / ".join(a["pages"][0]["status"] for a in attempts) + t(")."))
     games.update((gid, {}) for gid in sorted(additional, reverse=True))
     matches, all_dates = [], []
     counts, scopes, detail_status, timeline_status = (collections.Counter() for _ in range(4))
     schema = collections.Counter()
     for index, (gid, basic) in enumerate(games.items(), 1):
         if index % 25 == 0:
-            print(f"已处理 {index - 1} / {len(games)} 条候选记录……", file=sys.stderr, flush=True)
+            print(t('Processed {0} / {1} candidate records…', index - 1, len(games)), file=sys.stderr, flush=True)
         stamp = date_of(basic)
         if stamp:
             all_dates.append(stamp.date())
@@ -585,27 +587,29 @@ def collect(client, args):
             "matches": matches}
 
 
-def main():
-    parser = argparse.ArgumentParser(description="从本机 LoL 客户端只读导出匿名海克斯大乱斗战绩（Python 3.9+）。")
-    parser.add_argument("--start", type=dt.date.fromisoformat, help="起始日期，默认在结束日期前 30 天")
-    parser.add_argument("--end", type=dt.date.fromisoformat, help="结束日期（含当天），默认伦敦当地今天")
-    parser.add_argument("--expected-name", help="可选的 Riot 游戏名称校验，不含标签；默认读取当前登录账号")
-    parser.add_argument("-o", "--output", type=Path, help="输出 JSON 的路径，默认与脚本同目录")
-    parser.add_argument("--lockfile", help="自定义 League 锁文件路径（只传文件路径）")
-    parser.add_argument("--ids-file", type=Path, help="额外的本机对局编号 JSON 数组；仅导出可核实本人、日期和模式的对局")
-    parser.add_argument("--game-logs", nargs="?", const="auto", metavar="目录",
-                        help="从本机 GameLogs 中查找更多对局编号，可指定 GameLogs 目录")
-    parser.add_argument("--no-timeline", action="store_true", help="跳过购买和阵亡时间线")
-    args = parser.parse_args()
+def main(argv=None):
+    set_language(cli_language(argv))
+    parser = argparse.ArgumentParser(prog="coach collect", description=t('Export anonymous ARAM Mayhem history from the local League client (Python 3.9+).'))
+    parser.add_argument("--start", type=dt.date.fromisoformat, help=t('First date, defaults to 30 days before the end date.'))
+    parser.add_argument("--end", type=dt.date.fromisoformat, help=t('Last date, inclusive. Defaults to today in London.'))
+    parser.add_argument("--expected-name", help=t('Optional Riot game name to verify, without the tag. Defaults to the current local account.'))
+    parser.add_argument("-o", "--output", type=Path, help=t('Output JSON path. Defaults to the current directory.'))
+    parser.add_argument("--lockfile", help=t('Path to a custom League lockfile.'))
+    parser.add_argument("--ids-file", type=Path, help=t('Local JSON array of additional game IDs. Exports only verified matches for this account, mode and date range.'))
+    parser.add_argument("--game-logs", nargs="?", const="auto", metavar="DIR",
+                        help=t('Read additional game IDs from local GameLogs. Optionally specify its directory.'))
+    parser.add_argument("--no-timeline", action="store_true", help=t('Skip purchase and death timeline data.'))
+    parser.add_argument("--language", "--lang", choices=("en", "zh"), help=t("Report and interface language"))
+    args = parser.parse_args(argv)
     args.end = args.end or dt.datetime.now(LONDON).date()
     args.start = args.start or args.end - dt.timedelta(days=30)
     if args.start > args.end:
-        parser.error("结束日期必须等于或晚于起始日期。")
-    path = args.output or Path(__file__).resolve().with_name(f"mayhem_{args.start}_{args.end}.json")
+        parser.error(t('End date must be on or after the start date.'))
+    path = args.output or Path.cwd() / f"mayhem_{args.start}_{args.end}.json"
     if path.suffix.casefold() != ".json":
-        parser.error("输出文件请使用 .json 扩展名。")
+        parser.error(t('Use a .json output file.'))
     try:
-        print("正在本机读取已登录账号及可访问的战绩……", flush=True)
+        print(t('Reading the signed-in account and available local match history…'), flush=True)
         result = collect(Client(args.lockfile), args)
         # Create privately, then replace atomically so a failed run preserves prior results.
         with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent,
@@ -621,12 +625,12 @@ def main():
             os.replace(temp, path)
         finally:
             temp.unlink(missing_ok=True)
-        print(f"完成：扫描 {result['history']['uniqueAllModeRowsScanned']} 条，导出 {len(result['matches'])} 局。")
-        print(f"脱敏 JSON：{path.resolve()}")
+        print(t('Scanned {0} records and exported {1} games.', result['history']['uniqueAllModeRowsScanned'], len(result['matches'])))
+        print(t('Anonymous JSON: {0}', path.resolve()))
     except ReadError as err:
         parser.exit(1, str(err) + "\n")
     except OSError:
-        parser.exit(1, "无法写入输出位置。请使用 --output 指定可写的 JSON 路径。\n")
+        parser.exit(1, t('Cannot write to the output location. Use --output with a writable JSON path.\n'))
 
 
 if __name__ == "__main__":

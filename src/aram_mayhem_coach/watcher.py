@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Run one local collection + review cycle. Requires Python 3.9+ and its two sibling modules."""
+from .language import cli_language, get_language, set_language, t
+
 import argparse
 import datetime as dt
 import fcntl
@@ -17,8 +19,8 @@ import sys
 import tempfile
 import time
 
-import collect_mayhem as lcu
-from coach import render_report
+from . import collect_mayhem as lcu
+from .coach import render_report
 
 ASSETS = {"champions": "champion-summary", "items": "items", "augments": "cherry-augments", "spells": "summoner-spells"}
 EMPTY = {k: {} for k in ASSETS}
@@ -79,7 +81,7 @@ def validated_game(game):
 def game_identity(game):
     start = dt.datetime.fromisoformat(game["startedAtLondon"])
     if start.tzinfo is None:
-        raise ValueError("开局时间缺时区")
+        raise ValueError(t('Match start time has no timezone'))
     start = start.astimezone(lcu.LONDON).replace(second=0, microsecond=0)
     lineup = sorted((p["participantId"], p["teamId"], p["championId"]) for p in game["participants"])
     key = digest(encoded([int(start.timestamp()), game["queueId"], game["durationSeconds"], lineup]))
@@ -116,7 +118,7 @@ def seed(db, path):
     doc = json.loads(path.read_text(encoding="utf-8"))
     verified = doc.get("currentAccountVerified") is True or doc.get("accountNameMatched") is True
     if not verified or not isinstance(doc.get("matches"), list):
-        raise ValueError("种子缺少账号核验或比赛记录")
+        raise ValueError(t('Seed is missing account verification or match records'))
     catalog = normalize_catalog(doc.get("catalogAtExport"))
     build = lcu.version(doc.get("clientBuildAtExport"))
     patch = patch_of(build)
@@ -236,7 +238,7 @@ def sync_catalog(db, client, build):
             if idx and idx > 0 and label:
                 data[kind][str(idx)] = label
     if all(raw.get(kind) for kind in ("items", "augments", "champions")):
-        from gear_context import make_traits
+        from .gear_context import make_traits
         data["_traits"] = make_traits(raw["items"], raw["augments"], raw["champions"])
     data["_patch"] = patch
     complete = all(data.get(kind) for kind in ASSETS) and "_traits" in data
@@ -314,22 +316,22 @@ def poll(db):
     try:
         client = lcu.Client(None)
     except lcu.ReadError:
-        return "客户端未打开", 0
+        return t('Client closed'), 0
     me, status = lcu.try_get(client, "/lol-summoner/v1/current-summoner")
     if status != "ok" or not lcu.current_account_ready(me):
-        return "等待本机客户端登录", 0
+        return t('Waiting for a signed-in League client'), 0
     fingerprint = ref_digest(db, str(me["puuid"]))
     with db:
         bound = db.execute("SELECT value FROM settings WHERE key='account_fingerprint'").fetchone()
         if bound:
             if not hmac.compare_digest(bound[0], fingerprint):
-                return "当前账号与已绑定账号不同", 0
+                return t('The signed-in account differs from the account bound to this archive'), 0
         else:
             expected = db.execute("SELECT value FROM settings WHERE key='first_name_check'").fetchone()
             if expected:
                 name = lcu.current_name(me)
                 if not name or not hmac.compare_digest(expected[0], ref_digest(db, "initial-name/" + name)):
-                    return "等待指定账号首次登录", 0
+                    return t('Waiting for the requested account before binding'), 0
             db.execute("INSERT INTO settings VALUES('account_fingerprint',?)", (fingerprint,))
             db.execute("DELETE FROM settings WHERE key='first_name_check'")
     routes = [lcu.PREFIX + "products/lol/current-summoner/matches",
@@ -353,7 +355,7 @@ def poll(db):
                            ORDER BY attempts,local_id DESC LIMIT 24""", (int(time.time()),)))
     for gid, stage, attempts in jobs:
         added += process_game(db, client, me, gid, stage, attempts, installed)
-    return "已连接", added
+    return t('Connected'), added
 
 
 def atomic_write(path, text):
@@ -379,8 +381,8 @@ def self_player(game):
 
 def title_for(game, catalog):
     p = self_player(game)
-    hero = catalog.get("champions", {}).get(str(p["championId"]), "英雄 #" + str(p["championId"]))
-    outcome = {True: "胜", False: "负"}.get(p.get("win"), "待核实")
+    hero = catalog.get("champions", {}).get(str(p["championId"]), t('Champion #') + str(p["championId"]))
+    outcome = {True: t('Win'), False: t('Loss')}.get(p.get("win"), t('Unconfirmed'))
     kda = "/".join(str(p.get(k, "—")) for k in ("kills", "deaths", "assists"))
     return f"{hero} · {outcome} · {kda}"
 
@@ -388,16 +390,12 @@ def title_for(game, catalog):
 def archive_index(entries):
     rows = "".join(f'<li><time>{escape(when)}</time><a href="{escape(path)}">{escape(title)}</a></li>'
                    for when, path, title in reversed(entries))
-    return ("""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>历史复盘</title><style>body{font:16px/1.6 system-ui,-apple-system,sans-serif;background:#fbfaf6;color:#15384a;margin:0}
-main{max-width:780px;margin:auto;padding:2em 1em}ol{padding:0;list-style:none}li{display:flex;flex-wrap:wrap;gap:1.2em;
-border-bottom:1px solid #d5dcd9;padding:.65em 0}a{color:#17605d}time{font-variant-numeric:tabular-nums}</style>
-<main><a href="最新复盘.html">最新复盘</a><h1>历史复盘</h1>"""
-            + f"<p>共 {len(entries)} 局，按本机当地开局时间排列。</p><ol>{rows}</ol></main></html>")
+    return (t('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Match archive</title><style>body{font:16px/1.6 system-ui,-apple-system,sans-serif;background:#fbfaf6;color:#15384a;margin:0}\nmain{max-width:780px;margin:auto;padding:2em 1em}ol{padding:0;list-style:none}li{display:flex;flex-wrap:wrap;gap:1.2em;\nborder-bottom:1px solid #d5dcd9;padding:.65em 0}a{color:#17605d}time{font-variant-numeric:tabular-nums}</style>\n<main><a href="最新复盘.html">Latest review</a><h1>Match archive</h1>')
+            + t('<p>{0} games, sorted by start time on this Mac.</p><ol>{1}</ol></main></html>', len(entries), rows))
 
 
 def linked_report(html, prefix):
-    link = f'<nav aria-label="复盘导航"><a href="{prefix}历史复盘.html">全部逐局复盘</a></nav>'
+    link = t('<nav aria-label="Review navigation"><a href="{0}历史复盘.html">All match reviews</a></nav>', prefix)
     return html.replace("</header>", "</header>" + link, 1) if "</header>" in html else html + link
 
 
@@ -409,17 +407,17 @@ def flush_notification(db, no_notify):
     game, catalog = (json.loads(v) for v in rows[0])
     title = title_for(game, catalog)
     if len(rows) > 1:
-        title = f"{len(rows)} 局更新 · " + title
+        title = t('{0} matches added · ', len(rows)) + title
     deaths = [e for e in game.get("selfTimeline", {}).get("events", [])
               if e.get("type") == "SELF_DEATH" and isinstance(e.get("timeMs"), int)]
     if deaths:
         first = min(e["timeMs"] for e in deaths) // 1000
-        note = f"首次阵亡在 {first//60}:{first%60:02d}，可以从前 10 秒开始回看。"
+        note = t('First death at {0}:{1:02d}. Review the ten seconds leading up to it.', first//60, first%60)
     else:
         p = self_player(game)
-        note = "查看本局与过往同英雄的对照。"
+        note = t('Compare this game with your earlier games on this champion.')
         if isinstance(p.get("totalDamageDealtToChampions"), int) and game.get("durationSeconds"):
-            note = f"本局分均英雄伤害 {p['totalDamageDealtToChampions']*60/game['durationSeconds']:.0f}。"+note
+            note = t('Champion damage per minute: {0:.0f}. ', p['totalDamageDealtToChampions']*60/game['durationSeconds'])+note
     if no_notify or notify(title, note):
         with db:
             db.execute("UPDATE games SET notify_pending=0 WHERE dirty=0")
@@ -430,7 +428,13 @@ def reports(db, root, no_notify, verify_files=False):
     archive = root / "历史复盘.html"
     count = db.execute("SELECT COUNT(*) FROM games").fetchone()[0]
     indexed = db.execute("SELECT value FROM settings WHERE key='indexed_count'").fetchone()
-    index_stale = not indexed or indexed[0] != str(count)
+    current = get_language()
+    applied = db.execute("SELECT value FROM settings WHERE key='rendered_language'").fetchone()
+    language_changed = not applied or applied[0] != current
+    if language_changed:
+        with db:
+            db.execute("UPDATE games SET dirty=1")
+    index_stale = language_changed or not indexed or indexed[0] != str(count)
     if (not verify_files and not index_stale and latest.is_file() and archive.is_file()
             and not db.execute("SELECT 1 FROM games WHERE dirty=1 LIMIT 1").fetchone()):
         flush_notification(db, no_notify)
@@ -438,15 +442,13 @@ def reports(db, root, no_notify, verify_files=False):
     records = list(db.execute("""SELECT game_key,start_ts,match_json,catalog_key,report_path,dirty
                               FROM games ORDER BY start_ts,game_key"""))
     if not records:
-        if not latest.is_file():
-            atomic_write(latest, """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>等待首局复盘</title><main style="max-width:640px;margin:12vh auto;padding:1.5em;font:16px/1.7 system-ui,sans-serif">
-<h1>等待首局复盘</h1><p>打开本机英雄联盟客户端并登录。后台采集器读取到你的海克斯大乱斗战绩后，这里会显示最新一局。</p>
-<a href="历史复盘.html">全部逐局复盘</a></main></html>""")
-        if not archive.is_file():
+        if language_changed or not latest.is_file():
+            atomic_write(latest, t('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Waiting for your first review</title><main style="max-width:640px;margin:12vh auto;padding:1.5em;font:16px/1.7 system-ui,sans-serif">\n<h1>Waiting for your first review</h1><p>Open League on this Mac and sign in. Your latest review will appear here after the watcher finds a verified ARAM Mayhem game.</p>\n<a href="历史复盘.html">All match reviews</a></main></html>'))
+        if language_changed or not archive.is_file():
             atomic_write(archive, archive_index([]))
         with db:
             db.execute("INSERT OR REPLACE INTO settings VALUES('indexed_count','0')")
+            db.execute("INSERT OR REPLACE INTO settings VALUES('rendered_language',?)", (current,))
         return 0
     history, catalogs, entries = [], {}, []
     written = 0
@@ -477,6 +479,7 @@ def reports(db, root, no_notify, verify_files=False):
     with db:
         db.execute("INSERT OR REPLACE INTO settings VALUES('latest_game_key',?)", (records[-1][0],))
         db.execute("INSERT OR REPLACE INTO settings VALUES('indexed_count',?)", (str(len(records)),))
+        db.execute("INSERT OR REPLACE INTO settings VALUES('rendered_language',?)", (current,))
     flush_notification(db, no_notify)
     return written
 
@@ -492,16 +495,18 @@ def notify(title, body):
         return False
 
 
-def main():
-    parser = argparse.ArgumentParser(description="首次绑定本机当前登录账号，每次运行一轮海克斯大乱斗采集和复盘。")
-    parser.add_argument("--data-dir", type=Path, required=True)
-    parser.add_argument("--seed", type=Path, help="可选：导入本人用 collect_mayhem.py 生成的脱敏战绩")
-    parser.add_argument("--expected-name", help="首次绑定前核对 Riot 游戏名称（不含标签），绑定后支持改名")
-    parser.add_argument("--offline", action="store_true", help="只处理本机数据库与种子")
+def main(argv=None):
+    set_language(cli_language(argv))
+    parser = argparse.ArgumentParser(prog="coach watch", description=t('Bind to the currently signed-in local account and run one ARAM Mayhem collection and review cycle.'))
+    parser.add_argument("--data-dir", type=Path, default=Path.home() / "Library/Application Support/aram-mayhem-coach/data", help=t('Local records directory'))
+    parser.add_argument("--seed", type=Path, help=t('Optional: import your own anonymous export from collect_mayhem.'))
+    parser.add_argument("--expected-name", help=t('Check the game name before first binding (without the tag). Renames work after binding.'))
+    parser.add_argument("--offline", action="store_true", help=t('Process only the local database and optional seed.'))
     parser.add_argument("--no-notify", action="store_true")
-    args = parser.parse_args()
+    parser.add_argument("--language", "--lang", choices=("en", "zh"), help=t("Report and interface language"))
+    args = parser.parse_args(argv)
     if args.expected_name is not None and not args.expected_name.strip():
-        parser.error("--expected-name 需要非空游戏名称。")
+        parser.error(t('--expected-name requires a nonempty game name.'))
     os.umask(0o077)
     root = args.data_dir.expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -509,7 +514,7 @@ def main():
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            print("已有一轮正在运行。")
+            print(t('Another collection cycle is already running.'))
             return
         db = sqlite3.connect(root / "matches.sqlite3", timeout=8)
         try:
@@ -519,6 +524,9 @@ def main():
             with db:
                 if "listed" not in {row[1] for row in db.execute("PRAGMA table_info(pending)")}:
                     db.execute("ALTER TABLE pending ADD COLUMN listed INTEGER NOT NULL DEFAULT 0")
+                if args.language:
+                    db.execute("INSERT OR REPLACE INTO settings VALUES('language',?)", (args.language,))
+                set_language(setting(db, "language", get_language()))
                 setting(db, "installed_at", time.time())
                 setting(db, "reference_salt", secrets.token_hex(32))
                 if args.expected_name is not None and not db.execute("SELECT 1 FROM settings WHERE key='account_fingerprint'").fetchone():
@@ -526,9 +534,9 @@ def main():
                     db.execute("INSERT OR REPLACE INTO settings VALUES('first_name_check',?)", (check,))
                 db.execute("INSERT OR IGNORE INTO catalogs(catalog_key,catalog_json) VALUES('unknown',?)", (encoded(EMPTY),))
             imported = seed(db, args.seed) if args.seed else 0
-            status, added = ("离线", 0) if args.offline else poll(db)
+            status, added = (t('Offline'), 0) if args.offline else poll(db)
             written = reports(db, root, args.no_notify, verify_files=args.offline)
-            print(f"{status}；导入 {imported} 局，新增 {added} 局，生成 {written} 份逐局报告。")
+            print(t('{0}. Imported {1} games, collected {2} new games, wrote {3} match reports.', status, imported, added, written))
         finally:
             db.close()
 
@@ -538,4 +546,4 @@ if __name__ == "__main__":
         main()
     except (ValueError, OSError, sqlite3.Error, KeyError, lcu.ReadError) as error:
         # Diagnostics contain only the exception class; no IDs, auth, or raw client text.
-        sys.exit(f"本轮未完成（{type(error).__name__}），请检查数据库目录和种子文件，下一轮将重试。")
+        sys.exit(t('Cycle incomplete ({0}). Check the data directory and seed file. The next cycle will retry.', type(error).__name__))

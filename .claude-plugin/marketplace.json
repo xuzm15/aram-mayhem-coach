@@ -1,0 +1,18 @@
+{
+  "name": "aram-mayhem-tools",
+  "owner": {
+    "name": "ARAM Mayhem Coach contributors"
+  },
+  "metadata": {
+    "version": "0.2.0",
+    "description": "Bilingual ARAM Mayhem match review."
+  },
+  "plugins": [
+    {
+      "name": "aram-mayhem-coach",
+      "source": "./plugins/aram-mayhem-coach",
+      "version": "0.2.0",
+      "description": "Review a League of Legends ARAM Mayhem match using an anonymized match export or an existing local archive."
+    }
+  ]
+}

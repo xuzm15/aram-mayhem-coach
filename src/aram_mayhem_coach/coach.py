@@ -1,4 +1,6 @@
 """Build a private, self-contained post-game report from a local match export."""
+from .language import get_language, t, use_language
+
 from collections import Counter
 from datetime import datetime, timezone
 from html import escape
@@ -6,10 +8,10 @@ from math import isfinite
 from statistics import median
 
 
-LABELS = {"champions": "英雄", "items": "装备", "augments": "海克斯", "spells": "召唤师技能"}
+LABELS = {"champions": 'Champion', "items": 'Item', "augments": 'Augment', "spells": 'Summoner spells'}
 DAMAGE = "totalDamageDealtToChampions"
 TAKEN = "totalDamageTaken"
-TYPES = (("physicalDamageTaken", "物理"), ("magicalDamageTaken", "魔法"), ("trueDamageTaken", "真实"))
+TYPES = (("physicalDamageTaken", 'physical'), ("magicalDamageTaken", 'magic'), ("trueDamageTaken", 'true'))
 # Exclude trinkets, consumables, starting items and basic components from build comparisons.
 COMPONENTS = {1001, 1004, 1006, 1011, 1018, 1026, 1027, 1028, 1029, 1031, 1033, 1036,
               1037, 1038, 1042, 1043, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1082,
@@ -83,10 +85,10 @@ def earned_win(g, p):
 def display(catalog, group, value):
     key = positive(value)
     if key is None:
-        return "未知"
+        return t('Unknown')
     mapping = catalog.get(group, {})
     raw = mapping.get(str(key), mapping.get(key)) if isinstance(mapping, dict) else None
-    return raw.strip() if isinstance(raw, str) and raw.strip() else f"{LABELS[group]} #{key}"
+    return raw.strip() if isinstance(raw, str) and raw.strip() else f"{t(LABELS[group])} #{key}"
 
 
 def gear(p, group):
@@ -100,7 +102,7 @@ def gear(p, group):
 
 
 def listing(catalog, group, values):
-    return "、".join(display(catalog, group, v) for v in values) if values else "未记录"
+    return t(", ").join(display(catalog, group, v) for v in values) if values else t('Not recorded')
 
 
 def patch(g):
@@ -184,38 +186,38 @@ def line_table(headers, rows):
 
 
 def outcome(g, p):
-    return {True: "胜", False: "负", None: "胜负未知"}[earned_win(g, p)]
+    return {True: t('Win'), False: t('Loss'), None: t('Result unknown')}[earned_win(g, p)]
 
 
 def team_section(g, p, catalog):
     allies, foes = teams(g, p)
     rows = []
-    for side, team in (("我方", allies), ("敌方", foes)):
+    for side, team in ((t('Allies'), allies), (t('Opponents'), foes)):
         for q in sorted(team, key=lambda v: num(v.get(DAMAGE)) if num(v.get(DAMAGE)) is not None else -1, reverse=True):
             name = display(catalog, "champions", q.get("championId"))
-            rows.append((side, name + ("（你）" if q is p else ""), "/".join(fmt(num(q.get(k))) for k in ("kills","deaths","assists")),
+            rows.append((side, name + (t(' (you)') if q is p else ""), "/".join(fmt(num(q.get(k))) for k in ("kills","deaths","assists")),
                          fmt(num(q.get(DAMAGE))), pct(divide(num(q.get(DAMAGE)), total(team, DAMAGE))), fmt(num(q.get(TAKEN)))))
     if not rows:
-        return "<p>未记录完整阵容。</p>"
-    return line_table(("队伍", "英雄", "K/D/A", "对英雄伤害", "队内占比", "承伤"), rows)
+        return t('<p>No roster was recorded.</p>')
+    return line_table((t('Team'), t('Champion'), "K/D/A", t('Champion damage'), t('Team damage share'), t('Damage taken')), rows)
 
 
 def historical_section(g, p, same, all_prior, catalog, current):
     samples = same or all_prior
     if not samples:
-        return "<p>当前档案中没有早于本局、可作对照的同队列同英雄完整对局。这次的分均伤害和参团率可作为下一局的起点。</p>"
-    prefix = (f"优先使用同一版本的 {len(same)} 场，档案中此前共 {len(all_prior)} 场符合条件。"
-              if same else f"没有同版本记录，下表采用此前 {len(all_prior)} 场的跨版本或版本未明记录。")
+        return t('<p>No earlier full-length game on this champion in the same queue is available. Use this game’s damage per minute and kill participation as your first reference.</p>')
+    prefix = (t('Using {0} same-patch games from {1} eligible earlier games.', len(same), len(all_prior))
+              if same else t('No same-patch game is available. The table uses {0} earlier games from other or unknown patches.', len(all_prior)))
     if len(samples) < 5:
-        prefix += " 样本不足 5 场，单局就可能改变中位数。"
+        prefix += t(' Fewer than five games are available. A single game can shift the median.')
     rows = []
-    for key, label, show in (("dpm","每分钟伤害",fmt),("share","队伍伤害占比",pct),
-                             ("kp","参团率",pct),("death10","每 10 分钟死亡",lambda v: fmt(v,1))):
+    for key, label, show in (("dpm",t('Damage per minute'),fmt),("share",t('Team damage share'),pct),
+                             ("kp",t('Kill participation'),pct),("death10",t('Deaths per 10 min'),lambda v: fmt(v,1))):
         vals = [x[2][key] for x in samples if x[2][key] is not None]
         rows.append((label, show(current[key]), show(centered(vals)), len(vals)))
-    parts = [f"<p>{text(prefix)}</p>", line_table(("指标","本局","本人历史中位数","历史有效场数"),rows)]
+    parts = [f"<p>{text(prefix)}</p>", line_table((t('Metric'),t('This game'),t('Your previous median'),t('Games with data')),rows)]
     choices = []
-    for group, label in (("items","装备"),("augments","海克斯")):
+    for group, label in (("items",t('Item')),("augments",t('Augment'))):
         current_ids = set(gear(p, group))
         if not current_ids:
             continue
@@ -236,14 +238,14 @@ def historical_section(g, p, same, all_prior, catalog, current):
         different = set(i for i in current_ids if group != "items" or (i not in COMPONENTS and i >= 2000))
         historical_sets = [set(gear(player, group)) for _, player, _ in samples if value in gear(player, group)]
         exclusively_now = sorted(i for i in different if all(i not in previous for previous in historical_sets))
-        contrast = listing(catalog, group, exclusively_now[:2]) if exclusively_now else "其余组合也有变化"
-        choices.append((label, display(catalog, group, value), f"{fmt(centered(picked))}（{len(picked)} 场）",
-                        f"{fmt(centered(other))}（{len(other)} 场）" if other else "无对照", contrast))
+        contrast = listing(catalog, group, exclusively_now[:2]) if exclusively_now else t('Other choices also varied')
+        choices.append((label, display(catalog, group, value), t('{0} (n = {1})', fmt(centered(picked)), len(picked)),
+                        t('{0} (n = {1})', fmt(centered(other)), len(other)) if other else t('No comparison'), contrast))
     if choices:
-        parts.append("<h3>你以前试过的搭配</h3><p>各取一个本局未带、在以往出场最多的选项。表中为历史分均伤害中位数；同时变化的队友、时长和其他选择也会影响结果。</p>")
-        parts.append(line_table(("类型","历史选项","以往带了","以往未带","本局不同选择"), choices))
+        parts.append(t('<h3>Builds you have tried</h3><p>For each category, the table shows the most common past choice you did not take this game. Values are median champion damage per minute. Match length, teammates and other choices can also change that number.</p>'))
+        parts.append(line_table((t('Type'),t('Previous choice'),t('With it'),t('Without it'),t('Different choices this game')), choices))
     else:
-        parts.append("<p>已记录的选择中未找到可比较的不同终局装备或海克斯。</p>")
+        parts.append(t('<p>No alternative final item or augment with comparable past data was recorded.</p>'))
     return "".join(parts)
 
 
@@ -255,26 +257,26 @@ def guidance(g, p, m, same, all_prior, catalog):
     if patch(g) == "16.23" and ident(g, "queueId") == 2400:
         if champ == 145:
             if {1113, 2103} <= augs and 3124 in items:
-                tips.append("双远距强化奖励用技能从远处命中，羊刀需要连续普攻叠层。下次看见第二张远距强化时，先判断最近的敌人能否站在普攻范围内持续打。若只能远程消耗，可把下一笔预算优先用于满足 W 进化及法强；若队友能控住前排，再继续叠命中装。")
+                tips.append(t('Both range augments reward long-range ability hits. Guinsoo’s Rageblade needs repeated basic attacks. Before taking the second range augment, identify a target you can safely keep attacking. If you can only poke, consider AP toward your W evolution. If your team can pin down the frontline, on-hit items have a target.'))
             elif 1029 in augs and any(i in items for i in (3115, 3153, 3124, 3302)):
-                tips.append("幻影武器能让技能触发命中特效，同一目标有 1 秒冷却。纳什或破败等命中装因此能从技能命中获益。下次试着先接队友的控制打 W，再靠近普攻，把两段输出都打在安全目标上。")
+                tips.append(t('Ethereal Weapon lets abilities trigger on-hit effects, with a one-second cooldown per target. Nashor’s Tooth or Blade of the Ruined King can therefore contribute on a spell hit. Try landing W on an ally’s crowd control, then move into attack range if that same target is safe.'))
             elif 3124 in items:
-                tips.append("这套卡莎要靠连续普攻叠羊刀。开团前选定一个能持续打的最近目标，等主要控制交掉再用 R 换位；若这波没有普攻空间，就记录这一波作为下一次选远距强化的依据。")
+                tips.append(t('Kai’Sa needs repeated attacks to stack Rageblade. Before the fight, pick the nearest target you can keep hitting. Hold R until the main enemy crowd control is spent. If no target stays in range, remember that fight when the next range augment appears.'))
         if champ == 81:
             if {3132, 1325} <= augs:
-                tips.append("沉重王冠减移速，死亡会失去半数层数；玻璃大炮用最大生命换真伤。两项同时出现时，把 E 留给敌方第二段突进。下次已有王冠又遇强突进，可留鞋子，或在确有选项时优先选无生命代价的输出强化。")
+                tips.append(t('Heavy Is the Crown reduces movement speed and loses half its stacks on death. Glass Cannon trades maximum health for true damage. With both active, hold E for the second enemy gap closer. Against repeated dives, keep boots or take an offered damage augment without a health cost.'))
             elif 3078 in items and 3042 in items:
-                tips.append("三相与魔切能配合 Q 消耗。开团前先打能命中的前排，进身安全时在两次 Q 之间穿插普攻；记录一次 E 是为了补伤害还是躲突进，再决定下一件要伤害还是生存。")
+                tips.append(t('Trinity Force and Muramana both support Q poke. Hit the frontline you can reach, then weave an attack between Q casts when it is safe. Review whether your E added damage or escaped a dive before deciding between another damage item and a defensive purchase.'))
         if champ == 154 and 3049 in augs and 1031 in items:
-            tips.append(f"本局终装有 {items.count(1031)} 件锁子甲。装甲冲击让施法后的下次普攻从额外护甲获益。再买护甲散件前，先看最近两次死亡的伤害构成；遇到持续魔伤可先补魔抗，同时保留装备已有的护甲加成。")
+            tips.append(t('You finished with {0} Chain Vest(s). Armored Impact rewards bonus armor on the attack after an ability. Before another vest, check your last two death recaps. If sustained magic damage is getting through, consider a magic-resistance component while keeping your existing armor scaling.', items.count(1031)))
         if champ == 203 and 3153 in items and 3036 in items:
-            tips.append("破败和多米尼克给了你持续打前排的理由。试着站在队友控制覆盖范围内，把 Q 用于横向换角度；遇到压制或连续击退，先确认对手关键技能已交，再前移追击。")
+            tips.append(t('Blade of the Ruined King and Lord Dominik’s Regards give you a reason to keep hitting the frontline. Stay within your allies’ control range and use Q to change your angle. When facing suppression or repeated knockbacks, wait for those spells before chasing.'))
     prior = same or all_prior
     if prior and m["kp"] is not None:
         participations = [row[2]["kp"] for row in prior if row[2]["kp"] is not None]
         base = centered(participations)
         if base is not None and m["kp"] < base:
-            tips.append(f"本局参团率 {pct(m['kp'])}，低于你该英雄的历史中位数 {pct(base)}（{len(participations)} 场可比记录）。回看一波自己没参与的击杀，先确认当时是否在复活，再看当时的距离、守塔任务和进场风险。")
+            tips.append(t('Your kill participation was {0}, below your {1} median on this champion across {2} comparable games. Pick a kill you missed. Were you respawning, defending a tower, out of range, or unable to enter safely?', pct(m['kp']), pct(base), len(participations)))
     known_foes = [q for q in foes if num(q.get(DAMAGE)) is not None]
     if len(known_foes) == 5:
         threat = max(known_foes, key=lambda q:q[DAMAGE])
@@ -284,19 +286,19 @@ def guidance(g, p, m, same, all_prior, catalog):
         if all(val is not None for val,_ in triple) and num(p.get(TAKEN)):
             n, kind = max(triple, key=lambda x:x[0])
             share = divide(n, num(p.get(TAKEN)))
-            plan = {"物理":"回看物理伤害来自普攻还是技能，再决定下一次能否从护甲或拉开普攻距离中获益。",
-                    "魔法":"看死亡回顾能否靠站位躲掉主要魔法技能；若持续魔伤难躲，比较魔抗散件与下一件输出散件。",
-                    "真实":"在死亡回顾确认真实伤害的触发方式，先试试能否拉开距离或打断连续命中。"}[kind]
-            tips.append(f"敌方 {tname} 打出全队 {pct(tfrac)} 的英雄伤害。你承受的伤害中{kind}最多（{pct(share)}）。{plan}两项统计分别覆盖整场与全队，个人伤害来源可在死亡回顾里核对。")
+            plan = {'physical':t('Check whether the physical damage came from attacks or abilities before choosing between armor and staying outside attack range.'),
+                    'magic':t('Check whether you could sidestep the main magic damage. If it was sustained and hard to avoid, compare a magic-resistance component with your next offensive component.'),
+                    'true':t('Check how the true damage was triggered. Try breaking the sequence of hits or increasing the distance.')}[kind]
+            tips.append(t('Enemy {0} dealt {1} of their team’s champion damage. Your largest incoming damage type was {2} ({3}). {4} Check the death recap for who actually damaged you.', tname, pct(tfrac), t(kind), pct(share), plan))
         else:
-            tips.append(f"敌方 {tname} 对英雄伤害为 {fmt(threat[DAMAGE])}。下一局遇到同英雄时，团前先确认其位置，选一个可以撤到队友身边的输出角度。")
+            tips.append(t('Enemy {0} dealt {1} champion damage. Against that champion again, locate them before the fight and choose an angle with a route back to your team.', tname, fmt(threat[DAMAGE])))
     if (m["death10"] is not None and m["death10"] > 0) and len(tips) < 3:
         if m["rank"] is not None and m["rank"] <= 2:
-            tips.append(f"你本局伤害排队内第 {m['rank']}，每 10 分钟死亡 {fmt(m['death10'],1)} 次。下一次优先复盘一次阵亡前的追击，看能否保留同样的第一轮伤害并活到第二轮。")
+            tips.append(t('You ranked #{0} on your team for damage and died {1} times per 10 minutes. Review a chase that ended in your death. Could you keep the first rotation’s damage and survive for the next?', m['rank'], fmt(m['death10'],1)))
         elif m["takenShare"] is not None and m["share"] is not None and m["takenShare"] > m["share"]:
-            tips.append(f"你承担队内 {pct(m['takenShare'])} 的承伤，打出 {pct(m['share'])} 的英雄伤害。回看一次自己先接触敌人的团战，观察队友在控制结束前能否跟上，再决定下一波先手或留技能保护队友。")
+            tips.append(t('You took {0} of your team’s damage and dealt {1} of its champion damage. Review one fight where you made first contact. Could an ally follow up before your control ended? Use that timing to choose between engaging and saving your control for peel.', pct(m['takenShare']), pct(m['share'])))
     if not tips:
-        tips.append("选一波能看清双方位置的团战，记下自己第一轮摸到的目标、打完能否安全撤出。下一次同英雄沿用其余选择，只改一个装备或强化方向，再比较伤害与死亡。")
+        tips.append(t('Choose one fight where you can see both teams. Note the first target you reached and whether you could leave safely. Next time on this champion, change one item or augment direction and compare damage and deaths.'))
     return tips
 
 
@@ -310,16 +312,16 @@ def timeline_line(g, catalog):
         return ""
     first = min(events,key=lambda e:e["timeMs"])
     foe = by_slot.get(ident(first,"killerSlot"))
-    killer = f"，击杀者为{display(catalog,'champions',foe.get('championId'))}" if foe else ""
-    note = f"时间线中首次记录的阵亡发生在 {clock(first['timeMs']/1000)}{killer}。"
+    killer = t(', killed by {0}', display(catalog,'champions',foe.get('championId'))) if foe else ""
+    note = t('Your first recorded death was at {0}{1}.', clock(first['timeMs']/1000), killer)
     counts = Counter(ident(e,"killerSlot") for e in events if ident(e,"killerSlot") in by_slot)
     if counts:
         slot, count = counts.most_common(1)[0]
         if count >= 2:
             name = display(catalog,"champions",by_slot[slot].get("championId"))
             times = sorted(e["timeMs"] for e in events if ident(e,"killerSlot") == slot)
-            examples = "、".join(clock(ms/1000) for ms in times[:2])
-            note += f"{name} 最后击杀你 {count} 次，可从 {examples} 前十秒开始对照其进场方式。"
+            examples = t(", ").join(clock(ms/1000) for ms in times[:2])
+            note += t(' {0} landed the final hit on you {1} times. Watch the ten seconds before {2} to compare how they reached you.', name, count, examples)
     return f"<p>{text(note)}</p>"
 
 
@@ -335,49 +337,57 @@ footer{margin-top:30px;color:var(--muted);font-size:13px}a{color:#17605d}@media(
 """
 
 
-def render_report(game, history, catalog):
+def render_report(game, history, catalog, language=None):
+    """Render a self-contained report in English or Chinese."""
+    with use_language(language or get_language()):
+        return _render_report(game, history, catalog)
+
+
+def _render_report(game, history, catalog):
     """Return UTF-8-compatible, offline HTML; no raw player identity or remote assets."""
     g = game if isinstance(game,dict) else {}
     catalog = catalog if isinstance(catalog,dict) else {}
     p = owner(g)
-    name = display(catalog,"champions",p.get("championId")) if p else "未知英雄"
-    result = outcome(g,p) if p else "胜负未知"
-    title = f"{name} · 本局复盘"
+    name = display(catalog,"champions",p.get("championId")) if p else t('Unknown champion')
+    result = outcome(g,p) if p else t('Result unknown')
+    title = t('{0} · Match review', name)
     duration = num(g.get("durationSeconds"))
     start = moment(g)
-    when = start.astimezone().strftime("%Y-%m-%d %H:%M %Z") if start else g.get("date") or "时间未知"
-    body = [f"<header><div class='meta'>海克斯大乱斗 · {text(result)}</div><h1>{text(title)}</h1>"
-            f"<div class='meta'>{text(when)} · 时长 {text(clock(duration))} · 客户端版本 {text(g.get('version') or '未记录')}</div></header>"]
+    when = start.astimezone().strftime("%Y-%m-%d %H:%M %Z") if start else g.get("date") or t('Time unknown')
+    body = [t("<header><div class='meta'>ARAM Mayhem · {0}</div><h1>{1}</h1><div class='meta'>{2} · Duration {3} · Game build {4}</div></header>", text(result), text(title), text(when), text(clock(duration)), text(g.get('version') or t('Not recorded')))]
     if not p:
-        body.append("<p>这一局缺少可匹配本人的参赛位置，无法生成个人指标。</p>")
+        body.append(t('<p>Your participant slot could not be verified. Personal metrics are unavailable for this game.</p>'))
     else:
         m = metrics(g,p)
         kda = "/".join(fmt(num(p.get(k))) for k in ("kills","deaths","assists"))
-        tiles = (("K/D/A",kda),("每分钟伤害",fmt(m["dpm"])),("队伍伤害占比",pct(m["share"])),("参团率",pct(m["kp"])),("每 10 分钟死亡",fmt(m["death10"],1)))
+        tiles = (("K/D/A",kda),(t('Damage per minute'),fmt(m["dpm"])),(t('Team damage share'),pct(m["share"])),(t('Kill participation'),pct(m["kp"])),(t('Deaths per 10 min'),fmt(m["death10"],1)))
         body.append("<div class='metrics'>" + "".join(f"<div class='metric'><small>{text(k)}</small><b>{text(v)}</b></div>" for k,v in tiles) + "</div>")
-        body.append(f"<p>对英雄伤害 {fmt(num(p.get(DAMAGE)))}，承伤 {fmt(num(p.get(TAKEN)))}，自我减伤 {fmt(num(p.get('damageSelfMitigated')))}，对敌控制时长 {fmt(num(p.get('timeCCingOthers')))} 秒。</p>")
-        body.append("<h2>本局选择</h2>")
-        for group, label in (("items","终局装备"),("augments","海克斯"),("spells","召唤师技能")):
+        body.append(t('<p>Champion damage {0} · Damage taken {1} · Self-mitigated damage {2} · Crowd control on opponents {3}s.</p>', fmt(num(p.get(DAMAGE))), fmt(num(p.get(TAKEN))), fmt(num(p.get('damageSelfMitigated'))), fmt(num(p.get('timeCCingOthers')))))
+        body.append(t('<h2>Your choices</h2>'))
+        for group, label in (("items",t('Final items')),("augments",t('Augment')),("spells",t('Summoner spells'))):
             body.append(f"<p><b>{label}</b>　{text(listing(catalog,group,gear(p,group)))}</p>")
         if brief(g):
-            body.append("<h2>短局记录</h2><p>这场触发了提前投降标记或用时不足 5 分钟，保留结算数据，跳过出装强弱、生存表现与常规场次的比较。</p>")
+            body.append(t('<h2>Short game</h2><p>This game ended in an early surrender or lasted under five minutes. Its scoreboard is shown. Build and survival comparisons use full-length games.</p>'))
         else:
             same, all_prior = baseline(g,p,history)
-            from gear_context import build_notes
+            from .gear_context import build_notes
             tips = guidance(g,p,m,same,all_prior,catalog)
-            build_advice = build_notes(g, p, catalog)[:2]
-            specialized_on_hit = (ident(p,"championId") in (145,203) and
-                                  any(word in tips[0] for word in ("命中装", "羊刀", "破败")))
-            if specialized_on_hit:
-                build_advice = [s for s in build_advice if "攻击特效标签" not in s]
+
+            items = set(gear(p, "items"))
+            augments = set(gear(p, "augments"))
+            champ = ident(p, "championId")
+            specific_on_hit = patch(g) == "16.23" and ident(g, "queueId") == 2400 and (
+                (champ == 145 and (3124 in items or (1029 in augments and items.intersection({3115, 3153, 3302}))))
+                or (champ == 203 and {3153, 3036} <= items))
+            build_advice = build_notes(g, p, catalog, include_on_hit=not specific_on_hit)
             if build_advice:
                 body.append("<ul>" + "".join(f"<li>{text(note)}</li>" for note in build_advice) + "</ul>")
-            body.append("<h2>下局可以试什么</h2><ul>" + "".join(f"<li>{text(t)}</li>" for t in tips) + "</ul>")
+            body.append(t('<h2>What to try next game</h2><ul>') + "".join(f"<li>{text(t)}</li>" for t in tips) + "</ul>")
             body.append(timeline_line(g,catalog))
-            body.append("<h2>此前的同英雄记录</h2>" + historical_section(g,p,same,all_prior,catalog,m))
-        body.append("<h2>双方阵容与结算</h2>" + team_section(g,p,catalog))
-        body.append("<footer>分均伤害取对英雄伤害除以对局分钟数。参团率取本人的击杀与助攻之和除以全队击杀。终局物品栏只显示结算时持有的装备。缺少字段时显示“—”。")
+            body.append(t('<h2>Your earlier games on this champion</h2>') + historical_section(g,p,same,all_prior,catalog,m))
+        body.append(t('<h2>Teams and scoreboard</h2>') + team_section(g,p,catalog))
+        body.append(t('<footer>Damage per minute uses champion damage and game duration. Kill participation is (kills + assists) divided by team kills. Final items show the inventory at game end. Missing values appear as “—”.'))
         if patch(g) == "16.23" and ident(g,"queueId") == 2400:
-            body.append(' 强化机制可查阅<a href="https://www.leagueoflegends.com/zh-tw/news/game-updates/league-of-legends-patch-26-21-notes/">26.21 公告</a>、<a href="https://www.leagueoflegends.com/zh-tw/news/game-updates/league-of-legends-patch-26-22-notes/">26.22 公告</a>及<a href="https://raw.communitydragon.org/16.23/game/en_us/data/menu/en_us/lol.stringtable.json">16.23 游戏内词表</a>。')
+            body.append(t(' For these augment interactions, see <a href="https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-21-notes/">patch 26.21</a>, <a href="https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-22-notes/">patch 26.22</a>, and the <a href="https://raw.communitydragon.org/16.23/game/en_us/data/menu/en_us/lol.stringtable.json">16.23 game strings</a>.'))
         body.append("</footer>")
-    return '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+text(title)+"</title><style>"+STYLE+"</style></head><body><main>"+"".join(body)+"</main></body></html>"
+    return '<!doctype html><html lang="'+('en' if get_language()=='en' else 'zh-CN')+'"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+text(title)+"</title><style>"+STYLE+"</style></head><body><main>"+"".join(body)+"</main></body></html>"

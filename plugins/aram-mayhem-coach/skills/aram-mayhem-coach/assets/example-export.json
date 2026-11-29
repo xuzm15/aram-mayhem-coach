@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 1,
+  "source": "Fictional bilingual edition example / 完全虚构的示例",
+  "catalogAtExport": {
+    "champions": {
+      "427": "Ivern",
+      "267": "Nami",
+      "201": "Braum",
+      "245": "Ekko",
+      "202": "Jhin",
+      "516": "Ornn",
+      "497": "Rakan",
+      "235": "Senna",
+      "163": "Taliyah",
+      "41": "Gangplank"
+    },
+    "items": {
+      "3083": "Warmog's Armor",
+      "3110": "Frozen Heart",
+      "3107": "Redemption"
+    },
+    "augments": {
+      "900001": "Sample Shield (fictional)",
+      "900002": "Sample Echo (fictional)"
+    },
+    "spells": {
+      "4": "Flash",
+      "21": "Barrier"
+    }
+  },
+  "matches": [
+    {
+      "matchNumber": 1,
+      "date": "2099-02-03",
+      "startedAtLondon": "2099-02-03T12:00:00+00:00",
+      "queueId": 2400,
+      "gameMode": "KIWI",
+      "version": "0.0.0",
+      "durationSeconds": 1200,
+      "selfParticipantId": 3,
+      "participants": [
+        {
+          "participantId": 1,
+          "teamId": 100,
+          "championId": 427,
+          "kills": 1,
+          "deaths": 3,
+          "assists": 7,
+          "win": true,
+          "totalDamageDealtToChampions": 11000,
+          "totalDamageTaken": 21000,
+          "physicalDamageTaken": 6300,
+          "magicalDamageTaken": 12600,
+          "trueDamageTaken": 2100,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 2,
+          "teamId": 100,
+          "championId": 267,
+          "kills": 2,
+          "deaths": 3,
+          "assists": 7,
+          "win": true,
+          "totalDamageDealtToChampions": 12000,
+          "totalDamageTaken": 22000,
+          "physicalDamageTaken": 6600,
+          "magicalDamageTaken": 13200,
+          "trueDamageTaken": 2200,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 3,
+          "teamId": 100,
+          "championId": 201,
+          "kills": 3,
+          "deaths": 3,
+          "assists": 7,
+          "win": true,
+          "totalDamageDealtToChampions": 24000,
+          "totalDamageTaken": 23000,
+          "physicalDamageTaken": 6900,
+          "magicalDamageTaken": 13800,
+          "trueDamageTaken": 2300,
+          "items": [
+            3110,
+            3083
+          ],
+          "augmentSlots": {
+            "1": 900001
+          },
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 4,
+          "teamId": 100,
+          "championId": 245,
+          "kills": 4,
+          "deaths": 3,
+          "assists": 7,
+          "win": true,
+          "totalDamageDealtToChampions": 14000,
+          "totalDamageTaken": 24000,
+          "physicalDamageTaken": 7200,
+          "magicalDamageTaken": 14400,
+          "trueDamageTaken": 2400,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 5,
+          "teamId": 100,
+          "championId": 202,
+          "kills": 5,
+          "deaths": 3,
+          "assists": 7,
+          "win": true,
+          "totalDamageDealtToChampions": 15000,
+          "totalDamageTaken": 25000,
+          "physicalDamageTaken": 7500,
+          "magicalDamageTaken": 15000,
+          "trueDamageTaken": 2500,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 6,
+          "teamId": 200,
+          "championId": 516,
+          "kills": 1,
+          "deaths": 3,
+          "assists": 7,
+          "win": false,
+          "totalDamageDealtToChampions": 16000,
+          "totalDamageTaken": 26000,
+          "physicalDamageTaken": 7800,
+          "magicalDamageTaken": 15600,
+          "trueDamageTaken": 2600,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 7,
+          "teamId": 200,
+          "championId": 497,
+          "kills": 2,
+          "deaths": 3,
+          "assists": 7,
+          "win": false,
+          "totalDamageDealtToChampions": 17000,
+          "totalDamageTaken": 27000,
+          "physicalDamageTaken": 8100,
+          "magicalDamageTaken": 16200,
+          "trueDamageTaken": 2700,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 8,
+          "teamId": 200,
+          "championId": 235,
+          "kills": 3,
+          "deaths": 3,
+          "assists": 7,
+          "win": false,
+          "totalDamageDealtToChampions": 18000,
+          "totalDamageTaken": 28000,
+          "physicalDamageTaken": 8400,
+          "magicalDamageTaken": 16800,
+          "trueDamageTaken": 2800,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 9,
+          "teamId": 200,
+          "championId": 163,
+          "kills": 4,
+          "deaths": 3,
+          "assists": 7,
+          "win": false,
+          "totalDamageDealtToChampions": 19000,
+          "totalDamageTaken": 29000,
+          "physicalDamageTaken": 8700,
+          "magicalDamageTaken": 17400,
+          "trueDamageTaken": 2900,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 10,
+          "teamId": 200,
+          "championId": 41,
+          "kills": 5,
+          "deaths": 3,
+          "assists": 7,
+          "win": false,
+          "totalDamageDealtToChampions": 20000,
+          "totalDamageTaken": 30000,
+          "physicalDamageTaken": 9000,
+          "magicalDamageTaken": 18000,
+          "trueDamageTaken": 3000,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        }
+      ],
+      "teams": [
+        {
+          "teamId": 100,
+          "win": true
+        },
+        {
+          "teamId": 200,
+          "win": false
+        }
+      ]
+    },
+    {
+      "matchNumber": 2,
+      "date": "2099-02-01",
+      "startedAtLondon": "2099-02-01T12:00:00+00:00",
+      "queueId": 2400,
+      "gameMode": "KIWI",
+      "version": "0.0.0",
+      "durationSeconds": 1200,
+      "selfParticipantId": 3,
+      "participants": [
+        {
+          "participantId": 1,
+          "teamId": 100,
+          "championId": 427,
+          "kills": 1,
+          "deaths": 3,
+          "assists": 7,
+          "win": true,
+          "totalDamageDealtToChampions": 11000,
+          "totalDamageTaken": 21000,
+          "physicalDamageTaken": 6300,
+          "magicalDamageTaken": 12600,
+          "trueDamageTaken": 2100,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 2,
+          "teamId": 100,
+          "championId": 267,
+          "kills": 2,
+          "deaths": 3,
+          "assists": 7,
+          "win": true,
+          "totalDamageDealtToChampions": 12000,
+          "totalDamageTaken": 22000,
+          "physicalDamageTaken": 6600,
+          "magicalDamageTaken": 13200,
+          "trueDamageTaken": 2200,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 3,
+          "teamId": 100,
+          "championId": 201,
+          "kills": 3,
+          "deaths": 3,
+          "assists": 7,
+          "win": true,
+          "totalDamageDealtToChampions": 18000,
+          "totalDamageTaken": 23000,
+          "physicalDamageTaken": 6900,
+          "magicalDamageTaken": 13800,
+          "trueDamageTaken": 2300,
+          "items": [
+            3107,
+            3083
+          ],
+          "augmentSlots": {
+            "1": 900002
+          },
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 4,
+          "teamId": 100,
+          "championId": 245,
+          "kills": 4,
+          "deaths": 3,
+          "assists": 7,
+          "win": true,
+          "totalDamageDealtToChampions": 14000,
+          "totalDamageTaken": 24000,
+          "physicalDamageTaken": 7200,
+          "magicalDamageTaken": 14400,
+          "trueDamageTaken": 2400,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 5,
+          "teamId": 100,
+          "championId": 202,
+          "kills": 5,
+          "deaths": 3,
+          "assists": 7,
+          "win": true,
+          "totalDamageDealtToChampions": 15000,
+          "totalDamageTaken": 25000,
+          "physicalDamageTaken": 7500,
+          "magicalDamageTaken": 15000,
+          "trueDamageTaken": 2500,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 6,
+          "teamId": 200,
+          "championId": 516,
+          "kills": 1,
+          "deaths": 3,
+          "assists": 7,
+          "win": false,
+          "totalDamageDealtToChampions": 16000,
+          "totalDamageTaken": 26000,
+          "physicalDamageTaken": 7800,
+          "magicalDamageTaken": 15600,
+          "trueDamageTaken": 2600,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 7,
+          "teamId": 200,
+          "championId": 497,
+          "kills": 2,
+          "deaths": 3,
+          "assists": 7,
+          "win": false,
+          "totalDamageDealtToChampions": 17000,
+          "totalDamageTaken": 27000,
+          "physicalDamageTaken": 8100,
+          "magicalDamageTaken": 16200,
+          "trueDamageTaken": 2700,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 8,
+          "teamId": 200,
+          "championId": 235,
+          "kills": 3,
+          "deaths": 3,
+          "assists": 7,
+          "win": false,
+          "totalDamageDealtToChampions": 18000,
+          "totalDamageTaken": 28000,
+          "physicalDamageTaken": 8400,
+          "magicalDamageTaken": 16800,
+          "trueDamageTaken": 2800,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 9,
+          "teamId": 200,
+          "championId": 163,
+          "kills": 4,
+          "deaths": 3,
+          "assists": 7,
+          "win": false,
+          "totalDamageDealtToChampions": 19000,
+          "totalDamageTaken": 29000,
+          "physicalDamageTaken": 8700,
+          "magicalDamageTaken": 17400,
+          "trueDamageTaken": 2900,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        },
+        {
+          "participantId": 10,
+          "teamId": 200,
+          "championId": 41,
+          "kills": 5,
+          "deaths": 3,
+          "assists": 7,
+          "win": false,
+          "totalDamageDealtToChampions": 20000,
+          "totalDamageTaken": 30000,
+          "physicalDamageTaken": 9000,
+          "magicalDamageTaken": 18000,
+          "trueDamageTaken": 3000,
+          "items": [],
+          "augmentSlots": {},
+          "spells": [
+            4,
+            21
+          ]
+        }
+      ],
+      "teams": [
+        {
+          "teamId": 100,
+          "win": true
+        },
+        {
+          "teamId": 200,
+          "win": false
+        }
+      ]
+    }
+  ]
+}

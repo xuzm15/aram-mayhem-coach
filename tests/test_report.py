@@ -8,10 +8,10 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from examples.demo import example
-from coach import baseline, metrics, owner, render_report
-from collect_mayhem import own_slot
+sys.path.insert(0, str(ROOT / "src"))
+from aram_mayhem_coach.demo import example
+from aram_mayhem_coach.coach import baseline, metrics, owner, render_report
+from aram_mayhem_coach.collect_mayhem import own_slot
 
 
 class ReportTests(unittest.TestCase):
@@ -60,15 +60,33 @@ class ReportTests(unittest.TestCase):
         self.assertIn(escape(label, quote=True), page)
         self.assertIn("海克斯 #900001", page)
 
-    def test_offline_demo_cli(self):
+    def test_offline_demo_cli_in_both_languages(self):
+        cases = {
+            "en": ("Braum", "Practice Shield (fictional)", "What to try next game",
+                   "Your previous median", "Teams and scoreboard"),
+            "zh": ("布隆", "示例护盾（虚构）", "下局可以试什么", "本人历史中位数", "双方阵容与结算"),
+        }
         with tempfile.TemporaryDirectory() as tmp:
-            output = Path(tmp) / "demo.html"
-            subprocess.run([sys.executable, "-B", str(ROOT / "examples/demo.py"), str(output)],
-                           check=True, capture_output=True)
-            document = output.read_text(encoding="utf-8")
-        self.assertIn("<!doctype html>", document.lower())
-        self.assertIn("布隆", document)
-        self.assertIn("示例护盾（虚构）", document)
+            for language, expected in cases.items():
+                with self.subTest(language=language):
+                    output = Path(tmp) / (language + ".html")
+                    subprocess.run([sys.executable, "-B", str(ROOT / "examples/demo.py"),
+                                    str(output), "--language", language], check=True, capture_output=True)
+                    document = output.read_text(encoding="utf-8")
+                    self.assertIn("<!doctype html>", document.lower())
+                    for phrase in expected:
+                        self.assertIn(phrase, document)
+                    if language == "en":
+                        self.assertNotRegex(document, r"[\u3400-\u9fff]")
+
+    def test_champion_specific_advice_uses_the_requested_language(self):
+        player = owner(self.game)
+        player.update(championId=145, items=[3124], augmentSlots={"1": 1113, "2": 2103})
+        self.game["version"] = "16.23.0"
+        for language, expected in (("en", "Rageblade needs repeated basic attacks"), ("zh", "羊刀需要连续普攻")):
+            with self.subTest(language=language):
+                document = render_report(self.game, self.history, self.catalog, language=language)
+                self.assertIn(expected, document)
 
 
 if __name__ == "__main__":

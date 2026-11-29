@@ -1,0 +1,20 @@
+{
+  "name": "aram-mayhem-tools",
+  "interface": {
+    "displayName": "ARAM Mayhem Tools"
+  },
+  "plugins": [
+    {
+      "name": "aram-mayhem-coach",
+      "source": {
+        "source": "local",
+        "path": "./plugins/aram-mayhem-coach"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
